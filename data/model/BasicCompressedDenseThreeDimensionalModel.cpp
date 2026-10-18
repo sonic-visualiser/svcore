@@ -603,7 +603,7 @@ BasicCompressedDenseThreeDimensionalModel::toXml(QTextStream &out,
     }
 
     for (int i = 0; in_range_for(m_data, i); ++i) {
-        Column c = getColumn(i);
+        Column c = expandAndRetrieve(i);
         out << indent + "  ";
         out << QString("<row n=\"%1\">").arg(i);
         for (int j = 0; in_range_for(c, j); ++j) {
