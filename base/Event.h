@@ -447,7 +447,7 @@ public:
         return list.toVector();
     }
     
-    uint hash(uint seed = 0) const {
+    uint hash(size_t seed = 0) const {
         uint h = qHash(m_label, seed);
         if (m_haveValue) h ^= qHash(m_value);
         if (m_haveLevel) h ^= qHash(m_level);
@@ -475,7 +475,7 @@ private:
     QString m_uri;
 };
 
-inline uint qHash(const Event &e, uint seed = 0) {
+inline uint qHash(const Event &e, size_t seed = 0) {
     return e.hash(seed);
 }
 
