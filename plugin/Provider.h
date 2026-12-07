@@ -47,7 +47,7 @@ struct Provider
 #ifdef Q_OS_WIN32
         return downloadTypes.find(DownloadWindows) != downloadTypes.end();
 #endif
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         return downloadTypes.find(DownloadMac) != downloadTypes.end();
 #endif
 #ifdef Q_OS_LINUX
@@ -64,7 +64,7 @@ struct Provider
 #ifdef Q_OS_WIN32
         return QObject::tr("Windows");
 #endif
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         return QObject::tr("Mac");
 #endif
 #ifdef Q_OS_LINUX

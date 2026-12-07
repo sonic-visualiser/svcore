@@ -49,7 +49,7 @@ static const char *mapping[][2] = {
 };
 static const int mappingCount = 4;
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 // see note in addAudioFiles below
 static const char *testFiles[][2] = {
     { "id3v2-iso-8859-1", "mp3" },

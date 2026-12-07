@@ -74,7 +74,7 @@ UnsupportedFormat::isLegitimatelyUnsupported(QString format)
     return (format == "apple_lossless");
     
 #else
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     return (format == "wma");
 #else
     return (format == "aac" ||

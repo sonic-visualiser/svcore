@@ -349,7 +349,7 @@ PluginScan::getStartupFailureReport() const
 
     set<string> silenced;
     
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     // On the Mac there are no separate locations for different plugin
     // architectures, so all helpers scan the same set of
     // plugins. It's therefore natural that a library should fail with

@@ -89,7 +89,7 @@ ResourceFinder::getSystemResourcePrefixList()
             .arg(qApp->applicationName());
     }
 #else
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     list << QString("/Library/Application Support/%1")
         .arg(qApp->applicationName());
 #else
@@ -122,7 +122,7 @@ getOldStyleUserResourcePrefix()
 #else
     char *home = getenv("HOME");
     if (!home || !home[0]) return "";
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     return QString("%1/Library/Application Support/%2")
         .arg(home)
         .arg(qApp->applicationName());

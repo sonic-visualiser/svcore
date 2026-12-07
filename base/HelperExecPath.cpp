@@ -35,7 +35,7 @@ HelperExecPath::getTags()
         return { "32", "" };
     }
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 #if (defined(__aarch64__) || defined(__arm__) || defined(_M_ARM64))
     if (m_type == NativeArchitectureOnly) {
         return { "arm64", "" };
@@ -48,7 +48,7 @@ HelperExecPath::getTags()
 #warning "Unknown Mac architecture - can't determine whether we're arm64 or x86_64"
     return { "" };
 #endif
-#else // not Q_OS_MAC
+#else // not Q_OS_MACOS
     if (m_type == NativeArchitectureOnly) {
         return { "64", "" };
     } else {
@@ -99,7 +99,7 @@ HelperExecPath::getHelperDirPaths()
     QString binaryName = QFileInfo(QCoreApplication::arguments().at(0))
         .fileName();
         
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     dirs.push_back(myDir + "/../Resources");
 #else
 #ifndef Q_OS_WIN32
@@ -133,7 +133,7 @@ HelperExecPath::getBundledPluginPaths()
     QString binaryName = QFileInfo(QCoreApplication::arguments().at(0))
         .fileName();
         
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     dirs.push_back(myDir + "/../Resources");
 #else
 #ifndef Q_OS_WIN32
