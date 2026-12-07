@@ -378,7 +378,12 @@ FileSource::init()
         QString resourceFileName = m_url.toString();
         resourceFileName.replace(QRegularExpression("^qrc:"), ":");
         QFile resourceFile(resourceFileName);
-        resourceFile.open(QFile::ReadOnly);
+        if (!resourceFile.open(QFile::ReadOnly)) {
+            SVCERR << "Failed to open resource file " << resourceFileName << endl;
+            m_ok = false;
+            return;
+        }
+            
         QByteArray ba(resourceFile.readAll());
         
 #ifdef DEBUG_FILE_SOURCE
@@ -391,9 +396,7 @@ FileSource::init()
         m_localFile = nullptr;
 
         if (written != ba.size()) {
-#ifdef DEBUG_FILE_SOURCE
-            SVCERR << "Copy failed (wrote " << written << " bytes)" << endl;
-#endif
+            SVCERR << "Copy from resource file failed (wrote " << written << " bytes)" << endl;
             m_ok = false;
             return;
         } else {

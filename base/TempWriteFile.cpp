@@ -27,8 +27,7 @@ TempWriteFile::TempWriteFile(QString target) :
 {
     QTemporaryFile temp(m_target + ".");
     temp.setAutoRemove(false);
-    temp.open(); // creates the file and opens it atomically
-    if (temp.error()) {
+    if (!temp.open() || temp.error()) { // creates the file and opens it atomically
         SVCERR << "TempWriteFile: Failed to create temporary file in directory of " << m_target << ": " << temp.errorString() << endl;
         throw FileOperationFailed(temp.fileName(), "creation");
     }
