@@ -91,7 +91,7 @@ private:
 
     void addAudioFiles() {
          QTest::addColumn<QString>("audiofile");
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
          // The normal case - populate the file list from the files
          // actually present in the encodings directory
          QStringList files = QDir(encodingDir).entryList(QDir::Files);
