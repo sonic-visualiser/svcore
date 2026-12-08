@@ -72,7 +72,15 @@ WavFileReader::WavFileReader(FileSource source,
 
     if (m_fileInfo.channels > 0) {
 
-        m_frameCount = m_fileInfo.frames;
+        if (m_fileInfo.frames == SF_COUNT_MAX) {
+            // Some sndfile backends (e.g. FLAC) use SF_COUNT_MAX for
+            // unknown length - we use 0 for that and will be confused
+            // by SF_COUNT_MAX
+            m_frameCount = 0;
+        } else {
+            m_frameCount = m_fileInfo.frames;
+        }
+        
         m_channelCount = m_fileInfo.channels;
         m_sampleRate = m_fileInfo.samplerate;
 
@@ -127,6 +135,10 @@ WavFileReader::updateFrameCount()
 
     sv_frame_t prevCount = m_fileInfo.frames;
 
+    if (prevCount == SF_COUNT_MAX) {
+        prevCount = 0;
+    }
+
     if (m_file) {
         sf_close(m_file);
 #ifdef Q_OS_WIN
@@ -142,7 +154,9 @@ WavFileReader::updateFrameCount()
 
 //    SVDEBUG << "WavFileReader::updateFrameCount: now " << m_fileInfo.frames << endl;
 
-    m_frameCount = m_fileInfo.frames;
+    if (m_fileInfo.frames != SF_COUNT_MAX) {
+        m_frameCount = m_fileInfo.frames;
+    }
 
     if (m_channelCount == 0) {
         m_channelCount = m_fileInfo.channels;
