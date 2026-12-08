@@ -368,7 +368,13 @@ FileSource::init()
     if (m_localFilename == "") return;
 
     m_localFile = new QFile(m_localFilename);
-    m_localFile->open(QFile::WriteOnly);
+
+    if (!m_localFile->open(QFile::WriteOnly)) {
+        SVCERR << "Failed to open local file " << m_localFilename
+               << " for resource file" << endl;
+        m_ok = false;
+        return;
+    }
 
     if (isResource()) {
 
