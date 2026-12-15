@@ -597,6 +597,10 @@ FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
         }
         return peaks;
     }
+
+    if (ymin < 0) {
+        ymin = 0;
+    }
     
     if (ymax == 0 || ymax > getHeight() - 1) {
         ymax = getHeight() - 1;
@@ -622,7 +626,7 @@ FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
         }
 
         for (int bin = ymin; bin <= ymax; ++bin) {
-            if (bin == minbin || bin == maxbin - 1) continue;
+            if (bin == minbin || bin == maxbin) continue;
             if (values[bin - minbin] > values[bin - minbin - 1] &&
                 values[bin - minbin] > values[bin - minbin + 1]) {
                 peaks.push_back(bin);
