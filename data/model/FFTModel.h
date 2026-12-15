@@ -133,6 +133,7 @@ public:
 
     float getMagnitudeAt(int x, int y) const;
     Column getPhases(int x) const;
+    Column getPhases(int x, int minbin, int nbins) const;
     float getPhaseAt(int x, int y) const;
     bool getValuesAt(int x, float *reals, float *imaginaries, int minbin = 0, int count = 0) const;
 
@@ -201,9 +202,8 @@ private:
     floatvec_t getSourceSamples(int column) const;
     floatvec_t getSourceData(std::pair<sv_frame_t, sv_frame_t>) const;
     floatvec_t getSourceDataUncached(std::pair<sv_frame_t, sv_frame_t>) const;
-    PeakLocations getPeaksAndColumn(PeakPickType type, int x,
-                                    int ymin, int ymax,
-                                    doublecomplexvec_t *column) const;
+    PeakLocations getPeaksInternal(PeakPickType type, int x,
+                                   int ymin, int ymax) const;
 
     struct SavedSourceData {
         std::pair<sv_frame_t, sv_frame_t> range;

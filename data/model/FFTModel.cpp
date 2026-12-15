@@ -182,12 +182,11 @@ FFTModel::Column
 FFTModel::getColumn(int x) const
 {
     Profiler profiler("FFTModel::getColumn");
-    auto cplx = getFFTColumn(x);
-    Column col;
-    col.reserve(cplx.size());
-    for (auto c: cplx) {
-        col.push_back(abs(c));
-    }
+    const auto &cplx = getFFTColumn(x);
+    Column col(cplx.size());
+    breakfastquay::v_cartesian_interleaved_to_magnitudes
+        (col.data(), reinterpret_cast<const double *>(cplx.data()),
+         int(cplx.size()));
     return col;
 }
 
@@ -195,18 +194,20 @@ FFTModel::Column
 FFTModel::getColumn(int x, int minbin, int nbins) const
 {
     Profiler profiler("FFTModel::getColumn (subset)");
-    auto cplx = getFFTColumn(x);
+    const auto &cplx = getFFTColumn(x);
     Column col;
     if (nbins <= 0) {
         return col;
     }
     col.resize(nbins, 0.f);
     int h = int(cplx.size());
-    for (int i = 0; i < nbins; ++i) {
-        int bin = minbin + i;
-        if (bin >= 0 && bin < h) {
-            col[i] = abs(cplx[bin]);
-        }
+    int start = std::max(0, minbin);
+    int end = std::min(minbin + nbins, h);
+    if (end > start) {
+        breakfastquay::v_cartesian_interleaved_to_magnitudes
+            (col.data() + (start - minbin),
+             reinterpret_cast<const double *>(cplx.data() + start),
+             end - start);
     }
     return col;
 }
@@ -223,11 +224,13 @@ FFTModel::getColumnWithoutCache(int x, int minbin, int nbins) const
     }
     col.resize(nbins, 0.f);
     int h = int(cplx.size());
-    for (int i = 0; i < nbins; ++i) {
-        int bin = minbin + i;
-        if (bin >= 0 && bin < h) {
-            col[i] = abs(cplx[bin]);
-        }
+    int start = std::max(0, minbin);
+    int end = std::min(minbin + nbins, h);
+    if (end > start) {
+        breakfastquay::v_cartesian_interleaved_to_magnitudes
+            (col.data() + (start - minbin),
+             reinterpret_cast<const double *>(cplx.data() + start),
+             end - start);
     }
     return col;
 }
@@ -236,11 +239,29 @@ FFTModel::Column
 FFTModel::getPhases(int x) const
 {
     Profiler profiler("FFTModel::getPhases");
-    auto cplx = getFFTColumn(x);
+    const auto &cplx = getFFTColumn(x);
+    Column col(cplx.size());
+    for (size_t i = 0; i < cplx.size(); ++i) {
+        col[i] = arg(cplx[i]);
+    }
+    return col;
+}
+
+FFTModel::Column
+FFTModel::getPhases(int x, int minbin, int nbins) const
+{
+    Profiler profiler("FFTModel::getPhases (subset)");
     Column col;
-    col.reserve(cplx.size());
-    for (auto c: cplx) {
-        col.push_back(arg(c));
+    if (nbins <= 0) {
+        return col;
+    }
+    col.resize(nbins, 0.f);
+    const auto &cplx = getFFTColumn(x);
+    int h = int(cplx.size());
+    int start = std::max(0, minbin);
+    int end = std::min(minbin + nbins, h);
+    for (int bin = start; bin < end; ++bin) {
+        col[bin - minbin] = arg(cplx[bin]);
     }
     return col;
 }
@@ -251,8 +272,9 @@ FFTModel::getMagnitudeAt(int x, int y) const
     if (x < 0 || x >= getWidth() || y < 0 || y >= getHeight()) {
         return 0.f;
     }
-    auto col = getFFTColumn(x);
-    return abs(col[y]);
+    const auto &col = getFFTColumn(x);
+    const auto &c = col[y];
+    return sqrt(c.real() * c.real() + c.imag() * c.imag());
 }
 
 float
@@ -273,7 +295,7 @@ FFTModel::getValuesAt(int x, float *reals, float *imags, int minbin, int count) 
     if (count < 0 || count > height - minbin) {
         return false;
     }
-    auto col = getFFTColumn(x);
+    const auto &col = getFFTColumn(x);
     for (int i = 0; i < count; ++i) {
         reals[i] = col[minbin + i].real();
     }
@@ -560,18 +582,14 @@ FFTModel::getPeaks(PeakPickType type, int x, int ymin, int ymax) const
 {
     Profiler profiler("FFTModel::getPeaks");
 
-    return getPeaksAndColumn(type, x, ymin, ymax, nullptr);
+    return getPeaksInternal(type, x, ymin, ymax);
 }
 
 FFTModel::PeakLocations
-FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
-                            doublecomplexvec_t *colReturn) const
+FFTModel::getPeaksInternal(PeakPickType type, int x, int ymin, int ymax) const
 {    
     FFTModel::PeakLocations peaks;
     if (!isOK()) {
-        if (colReturn) {
-            *colReturn = {};
-        }
         return peaks;
     }
 
@@ -583,16 +601,10 @@ FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
         ymax = getHeight() - 1;
     }
     if (ymin > ymax) {
-        if (colReturn) {
-            *colReturn = {};
-        }
         return peaks;
     }
 
-    doublecomplexvec_t col = getFFTColumn(x);
-    if (colReturn) {
-        *colReturn = col;
-    }
+    const auto &col = getFFTColumn(x);
 
     if (type == AllPeaks) {
         
@@ -602,11 +614,10 @@ FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
         if (maxbin < getHeight() - 1) maxbin = maxbin + 1;
         const int n = maxbin - minbin + 1;
 
-        Column values;
-        values.reserve(n);
-        for (int i = 0; i < n; ++i) {
-            values.push_back(abs(col[minbin + i]));
-        }
+        Column values(n);
+        breakfastquay::v_cartesian_interleaved_to_magnitudes
+            (values.data(),
+             reinterpret_cast<const double *>(col.data() + minbin), n);
 
         for (int bin = ymin; bin <= ymax; ++bin) {
             if (bin == minbin || bin == maxbin) continue;
@@ -620,11 +631,9 @@ FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
     }
 
     int nv = int(col.size());
-    Column values;
-    values.reserve(nv);
-    for (int i = 0; i < nv; ++i) {
-        values.push_back(abs(col[i]));
-    }
+    Column values(nv);
+    breakfastquay::v_cartesian_interleaved_to_magnitudes
+        (values.data(), reinterpret_cast<const double *>(col.data()), nv);
 
     float mean = 0.f;
     for (int i = 0; i < nv; ++i) mean += values[i];
@@ -767,11 +776,15 @@ FFTModel::getPeakFrequencies(PeakPickType type, int x,
         return peaks;
     }
 
-    doublecomplexvec_t col;
-    PeakLocations locations = getPeaksAndColumn(type, x, ymin, ymax, &col);
+    PeakLocations locations = getPeaksInternal(type, x, ymin, ymax);
     peaks.reserve(locations.size());
+
+    if (locations.empty()) {
+        return peaks;
+    }
     
-    doublecomplexvec_t nextCol = getFFTColumn(x+1);
+    const auto &col = getFFTColumn(x);
+    const auto &nextCol = getFFTColumn(x+1);
     
     sv_samplerate_t sampleRate = getSampleRate();
     int incr = getResolution();
