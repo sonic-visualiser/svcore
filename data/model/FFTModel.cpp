@@ -197,9 +197,16 @@ FFTModel::getColumn(int x, int minbin, int nbins) const
     Profiler profiler("FFTModel::getColumn (subset)");
     auto cplx = getFFTColumn(x);
     Column col;
-    col.reserve(nbins);
+    if (nbins <= 0) {
+        return col;
+    }
+    col.resize(nbins, 0.f);
+    int h = int(cplx.size());
     for (int i = 0; i < nbins; ++i) {
-        col.push_back(abs(cplx[minbin + i]));
+        int bin = minbin + i;
+        if (bin >= 0 && bin < h) {
+            col[i] = abs(cplx[bin]);
+        }
     }
     return col;
 }
@@ -211,9 +218,16 @@ FFTModel::getColumnWithoutCache(int x, int minbin, int nbins) const
     doublecomplexvec_t cplx;
     getFFTColumnUncached(x, cplx);
     Column col;
-    col.reserve(nbins);
+    if (nbins <= 0) {
+        return col;
+    }
+    col.resize(nbins, 0.f);
+    int h = int(cplx.size());
     for (int i = 0; i < nbins; ++i) {
-        col.push_back(abs(cplx[minbin + i]));
+        int bin = minbin + i;
+        if (bin >= 0 && bin < h) {
+            col[i] = abs(cplx[bin]);
+        }
     }
     return col;
 }
@@ -242,65 +256,23 @@ FFTModel::getMagnitudeAt(int x, int y) const
 }
 
 float
-FFTModel::getMaximumMagnitudeAt(int x) const
-{
-    Column col(getColumn(x));
-    float max = 0.f;
-    int n = int(col.size());
-    for (int i = 0; i < n; ++i) {
-        if (col[i] > max) max = col[i];
-    }
-    return max;
-}
-
-float
 FFTModel::getPhaseAt(int x, int y) const
 {
     if (x < 0 || x >= getWidth() || y < 0 || y >= getHeight()) return 0.f;
     return arg(getFFTColumn(x)[y]);
 }
 
-void
-FFTModel::getValuesAt(int x, int y, float &re, float &im) const
-{
-    if (x < 0 || x >= getWidth() || y < 0 || y >= getHeight()) {
-        re = 0.f;
-        im = 0.f;
-        return;
-    }
-    auto col = getFFTColumn(x);
-    re = col[y].real();
-    im = col[y].imag();
-}
-
-bool
-FFTModel::getMagnitudesAt(int x, float *values, int minbin, int count) const
-{
-    if (count == 0) {
-        count = getHeight() - minbin;
-    }
-    auto col = getFFTColumn(x);
-    for (int i = 0; i < count; ++i) {
-        values[i] = abs(col[minbin + i]);
-    }
-    return true;
-}
-
-bool
-FFTModel::getPhasesAt(int x, float *values, int minbin, int count) const
-{
-    if (count == 0) count = getHeight();
-    auto col = getFFTColumn(x);
-    for (int i = 0; i < count; ++i) {
-        values[i] = arg(col[minbin + i]);
-    }
-    return true;
-}
-
 bool
 FFTModel::getValuesAt(int x, float *reals, float *imags, int minbin, int count) const
 {
-    if (count == 0) count = getHeight();
+    int height = getHeight();
+    if (x < 0 || x >= getWidth() || minbin < 0 || minbin > height) {
+        return false;
+    }
+    if (count == 0) count = height - minbin;
+    if (count < 0 || count > height - minbin) {
+        return false;
+    }
     auto col = getFFTColumn(x);
     for (int i = 0; i < count; ++i) {
         reals[i] = col[minbin + i].real();
@@ -324,16 +296,18 @@ FFTModel::getSourceSamples(int column) const
     auto data = getSourceData(range);
 
     int off = (m_fftSize - m_windowSize) / 2;
+    int tail = m_fftSize - m_windowSize - off;
 
-    if (off == 0) {
+    if (off == 0 && tail == 0) {
         return data;
     } else {
         vector<float> pad(off, 0.f);
+        vector<float> tailpad(tail, 0.f);
         floatvec_t padded;
         padded.reserve(m_fftSize);
         padded.insert(padded.end(), pad.begin(), pad.end());
         padded.insert(padded.end(), data.begin(), data.end());
-        padded.insert(padded.end(), pad.begin(), pad.end());
+        padded.insert(padded.end(), tailpad.begin(), tailpad.end());
         return padded;
     }
 }
@@ -415,6 +389,9 @@ FFTModel::getSourceDataUncached(pair<sv_frame_t, sv_frame_t> range) const
     if (range.first < 0) {
         pfx = -range.first;
         range = { 0, range.second };
+    }
+    if (range.second < range.first) {
+        range.second = range.first;
     }
 
     auto data = model->getData(m_channel,
@@ -605,6 +582,12 @@ FFTModel::getPeaksAndColumn(PeakPickType type, int x, int ymin, int ymax,
     if (ymax == 0 || ymax > getHeight() - 1) {
         ymax = getHeight() - 1;
     }
+    if (ymin > ymax) {
+        if (colReturn) {
+            *colReturn = {};
+        }
+        return peaks;
+    }
 
     doublecomplexvec_t col = getFFTColumn(x);
     if (colReturn) {
@@ -780,7 +763,7 @@ FFTModel::getPeakFrequencies(PeakPickType type, int x,
     Profiler profiler("FFTModel::getPeakFrequencies");
 
     Peaks peaks;
-    if (!isOK() || x >= getWidth()) {
+    if (!isOK() || x < 0 || x >= getWidth()) {
         return peaks;
     }
 

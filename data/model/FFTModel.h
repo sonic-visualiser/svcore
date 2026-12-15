@@ -131,15 +131,9 @@ public:
     void setMaximumFrequency(double freq);
     double getMaximumFrequency() const { return m_maximumFrequency; }
 
-//!!! review which of these are ever actually called
-    
     float getMagnitudeAt(int x, int y) const;
-    float getMaximumMagnitudeAt(int x) const;
     Column getPhases(int x) const;
     float getPhaseAt(int x, int y) const;
-    void getValuesAt(int x, int y, float &real, float &imaginary) const;
-    bool getMagnitudesAt(int x, float *values, int minbin = 0, int count = 0) const;
-    bool getPhasesAt(int x, float *values, int minbin = 0, int count = 0) const;
     bool getValuesAt(int x, float *reals, float *imaginaries, int minbin = 0, int count = 0) const;
 
     /**

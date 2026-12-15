@@ -57,10 +57,10 @@ private:
                     // part of each input frame and moves along by
                     // only the non-overlapping distance
                     for (int sc = 0; sc < columnNo; ++sc) {
-                        fftm.getValuesAt(sc, &reals[0], &imags[0]);
+                        QVERIFY(fftm.getValuesAt(sc, &reals[0], &imags[0]));
                     }
                 }
-                fftm.getValuesAt(columnNo, &reals[0], &imags[0]);
+                QVERIFY(fftm.getValuesAt(columnNo, &reals[0], &imags[0]));
                 for (int i = 0; i < hs1; ++i) {
                     float eRe = expectedValues[ch][i].real();
                     float eIm = expectedValues[ch][i].imag();
